@@ -1,0 +1,48 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: uptriva
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: uptriva-k8s-connector
+  namespace: uptriva
+data:
+  config.yaml: |
+    cluster:
+      name: ""
+      kubeconfig: ""
+    collect:
+      metrics:
+        enabled: true
+        interval_seconds: 60
+      inventory:
+        enabled: true
+        interval_seconds: 300
+        max_pods: 2000
+      events:
+        enabled: true
+        interval_seconds: 30
+        include_normal: false
+      logs:
+        enabled: false
+        max_streams: 50
+        exclude_namespaces: ["kube-system"]
+        exclude_pods: []
+        exclude_containers: []
+        exclude_messages: []
+    outputs:
+      uptriva:
+        enabled: true
+        endpoint: https://api.uptriva.com
+        token: "$UPTRIVA_TOKEN"
+      webhook:
+        enabled: false
+        url: ""
+      prometheus:
+        enabled: true
+        listen: ":9100"
+    batch:
+      size: 200
+      flush_seconds: 10

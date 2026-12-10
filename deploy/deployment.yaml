@@ -1,0 +1,62 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: uptriva-k8s-connector
+  namespace: uptriva
+  labels:
+    app: uptriva-k8s-connector
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: uptriva-k8s-connector
+  template:
+    metadata:
+      labels:
+        app: uptriva-k8s-connector
+    spec:
+      serviceAccountName: uptriva-k8s-connector
+      containers:
+        - name: connector
+          image: ghcr.io/uptriva/k8s-connector:latest
+          imagePullPolicy: IfNotPresent
+          args: ["-config", "/etc/k8s-connector/config.yaml"]
+          env:
+            - name: UPTRIVA_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: uptriva-k8s-connector
+                  key: UPTRIVA_TOKEN
+          volumeMounts:
+            - name: config
+              mountPath: /etc/k8s-connector
+              readOnly: true
+          ports:
+            - name: metrics
+              containerPort: 9100
+          resources:
+            requests:
+              cpu: 20m
+              memory: 48Mi
+            limits:
+              cpu: 200m
+              memory: 192Mi
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: metrics
+            initialDelaySeconds: 5
+            periodSeconds: 15
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            runAsUser: 1000
+            capabilities:
+              drop: ["ALL"]
+      volumes:
+        - name: config
+          configMap:
+            name: uptriva-k8s-connector

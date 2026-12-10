@@ -1,0 +1,41 @@
+cluster:
+  name: production
+  kubeconfig: ""
+
+collect:
+  metrics:
+    enabled: true
+    interval_seconds: 60
+  inventory:
+    enabled: true
+    interval_seconds: 300
+    max_pods: 2000
+  events:
+    enabled: true
+    interval_seconds: 30
+    include_normal: false
+  logs:
+    enabled: false
+    max_streams: 50
+    exclude_namespaces: []
+    exclude_pods: []
+    exclude_containers: []
+    exclude_messages: []
+
+outputs:
+  uptriva:
+    enabled: false
+    endpoint: https://api.uptriva.com
+    token: "$UPTRIVA_TOKEN"
+  webhook:
+    enabled: false
+    url: ""
+    headers:
+      Authorization: "Bearer $WEBHOOK_TOKEN"
+  prometheus:
+    enabled: true
+    listen: ":9100"
+
+batch:
+  size: 200
+  flush_seconds: 10

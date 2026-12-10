@@ -1,0 +1,5 @@
+config.yaml
+*.local.yaml
+/bin/
+/dist/
+k8s-connector
