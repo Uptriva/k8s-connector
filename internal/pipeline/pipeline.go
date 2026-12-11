@@ -32,7 +32,7 @@ func (p *Pipeline) Run(ctx context.Context) {
 	ticker := time.NewTicker(p.flush)
 	defer ticker.Stop()
 
-	flush := func() {
+	flush := func(fctx context.Context) {
 		if len(batch) == 0 {
 			return
 		}
@@ -42,7 +42,7 @@ func (p *Pipeline) Run(ctx context.Context) {
 			go func(o Output) {
 				defer wg.Done()
 				for attempt := 0; attempt < 3; attempt++ {
-					if err := o.SendBatch(ctx, batch); err != nil {
+					if err := o.SendBatch(fctx, batch); err != nil {
 						log.Printf("output %s: send failed (attempt %d): %v", o.Name(), attempt+1, err)
 						time.Sleep(time.Duration(attempt+1) * 2 * time.Second)
 						continue
@@ -61,13 +61,22 @@ func (p *Pipeline) Run(ctx context.Context) {
 		case item := <-p.in:
 			batch = append(batch, item)
 			if len(batch) >= p.size {
-				flush()
+				flush(ctx)
 			}
 		case <-ticker.C:
-			flush()
+			flush(ctx)
 		case <-ctx.Done():
-			flush()
-			return
+			for {
+				select {
+				case item := <-p.in:
+					batch = append(batch, item)
+				default:
+					shutdownCtx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+					flush(shutdownCtx)
+					cancel()
+					return
+				}
+			}
 		}
 	}
 }

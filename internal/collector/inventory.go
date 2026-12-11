@@ -3,6 +3,8 @@ package collector
 import (
 	"context"
 	"log"
+	"net/url"
+	"strconv"
 	"time"
 
 	"github.com/uptriva/k8s-connector/internal/kube"
@@ -72,6 +74,9 @@ func (c *InventoryCollector) collectNodes(ctx context.Context) []model.NodeInfo 
 
 func (c *InventoryCollector) collectPods(ctx context.Context) ([]model.PodInfo, bool) {
 	var list struct {
+		Metadata struct {
+			Continue string `json:"continue"`
+		} `json:"metadata"`
 		Items []struct {
 			Metadata struct {
 				Name      string `json:"name"`
@@ -89,11 +94,15 @@ func (c *InventoryCollector) collectPods(ctx context.Context) ([]model.PodInfo, 
 			} `json:"status"`
 		} `json:"items"`
 	}
-	if err := c.client.GetJSON(ctx, "/api/v1/pods", &list); err != nil {
+	query := url.Values{}
+	if c.maxPods > 0 {
+		query.Set("limit", strconv.Itoa(c.maxPods))
+	}
+	if err := c.client.GetJSONQuery(ctx, "/api/v1/pods", query, &list); err != nil {
 		log.Printf("collector inventory: pods: %v", err)
 		return nil, false
 	}
-	truncated := false
+	truncated := list.Metadata.Continue != ""
 	if len(list.Items) > c.maxPods {
 		list.Items = list.Items[:c.maxPods]
 		truncated = true

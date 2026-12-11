@@ -219,7 +219,7 @@ func (c *LogsCollector) streamContainer(ctx context.Context, pod podListItem, co
 				Namespace: pod.Namespace,
 				Pod:       pod.Name,
 				Container: container,
-				Severity:  "info",
+				Severity:  detectLogSeverity(message),
 				Message:   message,
 			}
 			select {
@@ -235,6 +235,29 @@ func (c *LogsCollector) streamContainer(ctx context.Context, pod podListItem, co
 		since = since.Add(time.Nanosecond)
 		time.Sleep(5 * time.Second)
 	}
+}
+
+func detectLogSeverity(message string) string {
+	lower := strings.ToLower(message)
+	if len(message) > 1 && message[0] == 'F' && message[1] >= '0' && message[1] <= '9' {
+		return "critical"
+	}
+	if strings.HasPrefix(lower, "panic:") || strings.HasPrefix(lower, "fatal:") {
+		return "critical"
+	}
+	if len(message) > 1 && message[0] == 'E' && message[1] >= '0' && message[1] <= '9' {
+		return "error"
+	}
+	if strings.Contains(lower, "level=error") || strings.Contains(lower, `"level":"error"`) {
+		return "error"
+	}
+	if len(message) > 1 && message[0] == 'W' && message[1] >= '0' && message[1] <= '9' {
+		return "warning"
+	}
+	if strings.Contains(lower, "level=warn") || strings.Contains(lower, `"level":"warn"`) {
+		return "warning"
+	}
+	return "info"
 }
 
 func (c *LogsCollector) reconcile(ctx context.Context, out chan<- model.Item) {
