@@ -152,9 +152,42 @@ func (o *UptrivaOutput) SendBatch(ctx context.Context, items []model.Item) error
 		}
 	}
 	if inventory != nil {
-		if err := o.post(ctx, "/api/v1/uptime/ingest/inventory", map[string]interface{}{"inventory": inventory}); err != nil {
+		if err := o.post(ctx, "/api/v1/uptime/ingest/inventory", map[string]interface{}{"inventory": canonicalInventory(*inventory)}); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+func canonicalInventory(report model.InventoryReport) map[string]interface{} {
+	clusterItems := make([]map[string]interface{}, 0, len(report.Nodes)+len(report.Namespaces))
+	for _, node := range report.Nodes {
+		ready := "NotReady"
+		if node.Ready {
+			ready = "Ready"
+		}
+		clusterItems = append(clusterItems, map[string]interface{}{
+			"itype":    "node",
+			"name":     node.Name,
+			"ready":    ready,
+			"roles":    node.Roles,
+			"version":  node.KubeletVersion,
+			"os_image": node.OSImage,
+		})
+	}
+	for _, ns := range report.Namespaces {
+		clusterItems = append(clusterItems, map[string]interface{}{
+			"itype": "namespace",
+			"name":  ns.Name,
+			"phase": ns.Phase,
+		})
+	}
+	return map[string]interface{}{
+		"ts":          report.Ts.UTC().Format(time.RFC3339Nano),
+		"cluster":     report.Cluster,
+		"kubernetes":  clusterItems,
+		"kube_deploy": report.Workloads,
+		"kube_pods":   report.Pods,
+		"truncated":   report.Truncated,
+	}
 }

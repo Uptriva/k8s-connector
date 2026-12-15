@@ -63,6 +63,18 @@ docker run -d --name uptriva-k8s \
   ghcr.io/uptriva/k8s-connector:latest
 ```
 
+## Self-update
+
+The connector watches its own GitHub releases and updates itself in place: it downloads the binary for its platform, verifies it against the release `checksums.txt`, swaps it atomically next to the running binary (keeping a `.bak` rollback copy) and restarts. If the new binary fails to start twice in a row the previous one is restored automatically.
+
+In the default Kubernetes deployment the binary runs from an `emptyDir` mount so this works with `readOnlyRootFilesystem: true`; the copy survives container restarts, and a fresh pod starts from the image again (then converges forward on the next check). Bare binary installs update directly on disk.
+
+```yaml
+update:
+  enabled: true        # set false to pin the running version
+  interval_hours: 6    # release check cadence
+```
+
 ## Outputs
 
 Enable any combination; every batch fans out to all enabled outputs.

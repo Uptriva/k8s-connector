@@ -40,7 +40,7 @@ jobs:
           GOARCH: ${{ matrix.goarch }}
         run: |
           mkdir -p dist
-          CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o dist/k8s-connector-${{ matrix.goos }}-${{ matrix.goarch }} ./cmd/connector
+          CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=${{ github.ref_name }}" -o dist/k8s-connector-${{ matrix.goos }}-${{ matrix.goarch }} ./cmd/connector
       - uses: actions/upload-artifact@v4
         with:
           name: bin-${{ matrix.goos }}-${{ matrix.goarch }}
@@ -83,6 +83,8 @@ jobs:
         with:
           context: .
           platforms: linux/amd64,linux/arm64
+          build-args: |
+            VERSION=${{ github.ref_name }}
           push: true
           tags: |
             ghcr.io/uptriva/k8s-connector:latest

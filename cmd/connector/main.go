@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"flag"
+	"fmt"
 	"log"
 	"os"
 	"os/signal"
@@ -15,7 +16,10 @@ import (
 	"github.com/uptriva/k8s-connector/internal/model"
 	"github.com/uptriva/k8s-connector/internal/output"
 	"github.com/uptriva/k8s-connector/internal/pipeline"
+	"github.com/uptriva/k8s-connector/internal/updater"
 )
+
+var version = "dev"
 
 type Collector interface {
 	Name() string
@@ -24,7 +28,15 @@ type Collector interface {
 
 func main() {
 	cfgPath := flag.String("config", "config.yaml", "path to config file")
+	showVersion := flag.Bool("version", false, "print version and exit")
 	flag.Parse()
+
+	if *showVersion {
+		fmt.Printf("k8s-connector %s\n", version)
+		os.Exit(0)
+	}
+
+	updater.CheckPendingUpdate()
 
 	cfg, err := config.Load(*cfgPath)
 	if err != nil {
@@ -96,7 +108,15 @@ func main() {
 		promOut.Start(ctx)
 	}
 
-	log.Printf("k8s-connector running (%d collectors, %d outputs)", len(collectors), len(outputs))
+	updater.Start(ctx, updater.Config{
+		Enabled:       cfg.Update.Enabled != nil && *cfg.Update.Enabled,
+		Repo:          cfg.Update.Repo,
+		BinaryName:    "k8s-connector",
+		IntervalHours: cfg.Update.IntervalHours,
+	}, version)
+	updater.ConfirmUpdate()
+
+	log.Printf("k8s-connector %s running (%d collectors, %d outputs)", version, len(collectors), len(outputs))
 	pipe.Run(ctx)
 	log.Printf("shutdown complete")
 }

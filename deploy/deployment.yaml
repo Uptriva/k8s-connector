@@ -33,6 +33,8 @@ spec:
             - name: config
               mountPath: /etc/k8s-connector
               readOnly: true
+            - name: connector-bin
+              mountPath: /connector/bin
           ports:
             - name: metrics
               containerPort: 9100
@@ -60,3 +62,5 @@ spec:
         - name: config
           configMap:
             name: uptriva-k8s-connector
+        - name: connector-bin
+          emptyDir: {}

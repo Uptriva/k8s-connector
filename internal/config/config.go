@@ -75,11 +75,18 @@ type Batch struct {
 	FlushSeconds int `yaml:"flush_seconds"`
 }
 
+type Update struct {
+	Enabled       *bool  `yaml:"enabled"`
+	IntervalHours int    `yaml:"interval_hours"`
+	Repo          string `yaml:"repo"`
+}
+
 type Config struct {
 	Cluster Cluster `yaml:"cluster"`
 	Collect Collect `yaml:"collect"`
 	Outputs Outputs `yaml:"outputs"`
 	Batch   Batch   `yaml:"batch"`
+	Update  Update  `yaml:"update"`
 }
 
 func Load(path string) (*Config, error) {
@@ -116,6 +123,16 @@ func Load(path string) (*Config, error) {
 	}
 	if c.Batch.FlushSeconds <= 0 {
 		c.Batch.FlushSeconds = 10
+	}
+	if c.Update.Enabled == nil {
+		enabled := true
+		c.Update.Enabled = &enabled
+	}
+	if c.Update.IntervalHours <= 0 {
+		c.Update.IntervalHours = 6
+	}
+	if c.Update.Repo == "" {
+		c.Update.Repo = "uptriva/k8s-connector"
 	}
 	c.Cluster.Kubeconfig = os.ExpandEnv(c.Cluster.Kubeconfig)
 	c.Outputs.Uptriva.Token = os.ExpandEnv(c.Outputs.Uptriva.Token)

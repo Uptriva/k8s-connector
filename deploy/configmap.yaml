@@ -32,6 +32,9 @@ data:
         exclude_pods: []
         exclude_containers: []
         exclude_messages: []
+    update:
+      enabled: true
+      interval_hours: 6
     outputs:
       uptriva:
         enabled: true

@@ -6,16 +6,18 @@ COPY go.mod go.sum ./
 RUN go mod download
 
 COPY . .
-RUN CGO_ENABLED=0 go build -o /k8s-connector ./cmd/connector
+ARG VERSION=dev
+RUN CGO_ENABLED=0 go build -ldflags "-s -w -X main.version=$VERSION" -o /k8s-connector ./cmd/connector
 
 FROM alpine:3.21
 
-RUN adduser -D -u 1000 connector
+RUN adduser -D -u 1000 connector && mkdir -p /connector && chown connector:connector /connector
 USER connector
 
-COPY --from=builder /k8s-connector /usr/local/bin/k8s-connector
+COPY --from=builder /k8s-connector /dist/k8s-connector
+COPY --chmod=755 docker-entrypoint.sh /entrypoint.sh
 
 EXPOSE 9100
 
-ENTRYPOINT ["k8s-connector"]
+ENTRYPOINT ["/entrypoint.sh"]
 CMD ["-config", "/etc/k8s-connector/config.yaml"]

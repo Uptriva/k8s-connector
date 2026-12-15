@@ -39,3 +39,7 @@ outputs:
 batch:
   size: 200
   flush_seconds: 10
+
+update:
+  enabled: true
+  interval_hours: 6

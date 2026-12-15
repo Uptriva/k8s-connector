@@ -57,6 +57,7 @@ func (Event) ItemKind() Kind { return KindEvent }
 type NodeInfo struct {
 	Name             string `json:"name"`
 	Ready            bool   `json:"ready"`
+	Roles            string `json:"roles,omitempty"`
 	KubeletVersion   string `json:"kubelet_version"`
 	OSImage          string `json:"os_image"`
 	Architecture     string `json:"architecture"`
@@ -70,23 +71,48 @@ type NamespaceInfo struct {
 	Pods  int    `json:"pods"`
 }
 
+type ContainerInfo struct {
+	Name         string  `json:"name"`
+	Image        string  `json:"image"`
+	State        string  `json:"state"`
+	StateReason  string  `json:"state_reason,omitempty"`
+	Ready        bool    `json:"ready"`
+	RestartCount int32   `json:"restart_count"`
+	CPUMilli     float64 `json:"cpu_millicores,omitempty"`
+	MemoryBytes  uint64  `json:"memory_bytes,omitempty"`
+}
+
 type WorkloadInfo struct {
-	Kind            string `json:"kind"`
-	Namespace       string `json:"namespace"`
-	Name            string `json:"name"`
-	ReplicasDesired int32  `json:"replicas_desired"`
-	ReplicasReady   int32  `json:"replicas_ready"`
-	ReplicasUpdated int32  `json:"replicas_updated"`
+	Kind            string          `json:"kind"`
+	Namespace       string          `json:"namespace"`
+	Name            string          `json:"name"`
+	ReplicasDesired int32           `json:"replicas_desired"`
+	ReplicasReady   int32           `json:"replicas_ready"`
+	ReplicasUpdated int32           `json:"replicas_updated"`
+	Desired         int32           `json:"desired"`
+	Ready           int32           `json:"ready"`
+	Image           string          `json:"image,omitempty"`
+	Images          []string        `json:"images,omitempty"`
+	State           string          `json:"state"`
+	PodCount        int             `json:"pods"`
+	CPUMilli        float64         `json:"cpu_millicores,omitempty"`
+	MemoryBytes     uint64          `json:"memory_bytes,omitempty"`
+	Containers      []ContainerInfo `json:"containers,omitempty"`
 }
 
 type PodInfo struct {
-	Namespace    string `json:"namespace"`
-	Name         string `json:"name"`
-	Node         string `json:"node"`
-	Phase        string `json:"phase"`
-	RestartCount int32  `json:"restart_count"`
-	Containers   int    `json:"containers"`
-	Ready        bool   `json:"ready"`
+	Namespace        string          `json:"namespace"`
+	Name             string          `json:"name"`
+	Node             string          `json:"node"`
+	Phase            string          `json:"phase"`
+	RestartCount     int32           `json:"restart_count"`
+	Containers       int             `json:"containers"`
+	Ready            bool            `json:"ready"`
+	Image            string          `json:"image,omitempty"`
+	State            string          `json:"state,omitempty"`
+	CPUMilli         float64         `json:"cpu_millicores,omitempty"`
+	MemoryBytes      uint64          `json:"memory_bytes,omitempty"`
+	ContainerDetails []ContainerInfo `json:"container_details,omitempty"`
 }
 
 type InventoryReport struct {
